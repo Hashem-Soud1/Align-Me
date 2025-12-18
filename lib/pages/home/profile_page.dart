@@ -14,25 +14,24 @@ class Profile extends StatefulWidget {
 
 class _ProfileState extends State<Profile> {
   bool notificationsOn = true;
-  String language = 'English';
 
-  // ===== Get username from Firebase =====
+  // ===== Get username =====
   Future<String> _getUsername() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return 'User';
 
-    // 1) displayName
     if (user.displayName != null && user.displayName!.isNotEmpty) {
       return user.displayName!;
     }
 
-    // 2) Firestore
-    final doc =
-    await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-    final name = doc.data()?['username'];
-    if (name != null) return name;
+    final doc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .get();
 
-    return user.email?.split('@').first ?? 'User';
+    return doc.data()?['username'] ??
+        user.email?.split('@').first ??
+        'User';
   }
 
   // ===== Logout =====
@@ -49,215 +48,138 @@ class _ProfileState extends State<Profile> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDark;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-
       appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Profile',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        title: const Text('Profile'),
+        centerTitle: true,
       ),
-
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Column(
-          children: [
-            const SizedBox(height: 20),
-
-            // ===== Avatar =====
-            Container(
-              width: 90,
-              height: 90,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF2C6D2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.person, size: 50, color: Colors.white),
-            ),
-
-            const SizedBox(height: 12),
-
-            // ===== Username =====
-            FutureBuilder<String>(
-              future: _getUsername(),
-              builder: (context, snapshot) {
-                return Text(
-                  snapshot.data ?? '',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                );
-              },
-            ),
-
-            const SizedBox(height: 30),
-
-            // ===== Notification =====
-            _switchRow(
-              title: 'Notification',
-              value: notificationsOn,
-              onChanged: (v) => setState(() => notificationsOn = v),
-            ),
-
-            const SizedBox(height: 20),
-
-            // ===== Theme (REAL) =====
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          // ===== Header =====
+          Center(
+            child: Column(
               children: [
-                const Text('Theme'),
-                const SizedBox(height: 6),
-
-                Row(
-                  children: [
-                    Radio<bool>(
-                      value: false,
-                      groupValue: themeProvider.isDark,
-                      onChanged: (_) {
-                        themeProvider.toggleTheme(false);
-                      },
-                    ),
-                    const Text('Light'),
-                  ],
+                CircleAvatar(
+                  radius: 45,
+                  backgroundColor: const Color(0xFF6F9F97),
+                  child: const Icon(Icons.person, size: 50, color: Colors.white),
                 ),
-
-                Row(
-                  children: [
-                    Radio<bool>(
-                      value: true,
-                      groupValue: themeProvider.isDark,
-                      onChanged: (_) {
-                        themeProvider.toggleTheme(true);
-                      },
-                    ),
-                    const Text('Dark'),
-                  ],
+                const SizedBox(height: 12),
+                FutureBuilder<String>(
+                  future: _getUsername(),
+                  builder: (context, snapshot) {
+                    return Text(
+                      snapshot.data ?? '',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
+          ),
 
-            const SizedBox(height: 20),
+          const SizedBox(height: 30),
 
-            // ===== Language =====
-            _radioGroup(
-              title: 'Language',
-              values: const ['Arabic', 'English'],
-              groupValue: language,
-              onChanged: (v) => setState(() => language = v),
+          // ===== Preferences =====
+          _sectionTitle('Preferences'),
+
+          _cardTile(
+            icon: Icons.notifications,
+            title: 'Notifications',
+            trailing: Switch(
+              value: notificationsOn,
+              onChanged: (v) => setState(() => notificationsOn = v),
+              activeColor: const Color(0xFF6F9F97),
             ),
+          ),
 
-            const SizedBox(height: 24),
-
-            // ===== PDF =====
-            _simpleRow(
-              title: 'PDF',
-              icon: Icons.download,
-              onTap: () {},
+          _cardTile(
+            icon: Icons.dark_mode,
+            title: 'Dark Mode',
+            trailing: Switch(
+              value: isDark,
+              onChanged: (_) => themeProvider.toggleTheme(!isDark),
+              activeColor: const Color(0xFF6F9F97),
             ),
+          ),
 
-            const SizedBox(height: 18),
+          const SizedBox(height: 20),
 
-            // ===== About =====
-            _simpleRow(
-              title: 'About',
-              icon: Icons.info_outline,
-              onTap: () {},
-            ),
+          // ===== Reports =====
+          _sectionTitle('Reports'),
 
-            const SizedBox(height: 28),
+          _cardTile(
+            icon: Icons.download,
+            title: 'Download Sitting Report',
+            onTap: () {
+              // TODO: generate PDF / CSV
+            },
+          ),
 
-            // ===== Logout =====
-            GestureDetector(
-              onTap: () => _logout(context),
-              child: Row(
-                children: const [
-                  Icon(Icons.logout, size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'Log out',
-                    style: TextStyle(fontSize: 14),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          const SizedBox(height: 20),
+
+          // ===== Account =====
+          _sectionTitle('Account'),
+
+          _cardTile(
+            icon: Icons.info_outline,
+            title: 'About AlignMe',
+            onTap: () {},
+          ),
+
+          _cardTile(
+            icon: Icons.logout,
+            title: 'Logout',
+            titleColor: Colors.red,
+            iconColor: Colors.red,
+            onTap: () => _logout(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===== Helpers =====
+
+  Widget _sectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: Colors.grey,
         ),
       ),
     );
   }
 
-  // ===== Widgets =====
-
-  Widget _switchRow({
-    required String title,
-    required bool value,
-    required ValueChanged<bool> onChanged,
-  }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(title),
-        Switch(
-          value: value,
-          activeColor: const Color(0xFF6F9F97),
-          onChanged: onChanged,
-        ),
-      ],
-    );
-  }
-
-  Widget _radioGroup({
-    required String title,
-    required List<String> values,
-    required String groupValue,
-    required ValueChanged<String> onChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title),
-        const SizedBox(height: 6),
-        ...values.map(
-              (v) => Row(
-            children: [
-              Radio<String>(
-                value: v,
-                groupValue: groupValue,
-                onChanged: (val) => onChanged(val!),
-              ),
-              Text(v),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _simpleRow({
-    required String title,
+  Widget _cardTile({
     required IconData icon,
-    required VoidCallback onTap,
+    required String title,
+    VoidCallback? onTap,
+    Widget? trailing,
+    Color? titleColor,
+    Color? iconColor,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Row(
-        children: [
-          Icon(icon, size: 20),
-          const SizedBox(width: 8),
-          Text(title),
-        ],
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: ListTile(
+        leading: Icon(icon, color: iconColor ?? const Color(0xFF6F9F97)),
+        title: Text(
+          title,
+          style: TextStyle(color: titleColor),
+        ),
+        trailing: trailing ?? const Icon(Icons.arrow_forward_ios, size: 16),
+        onTap: onTap,
       ),
     );
   }

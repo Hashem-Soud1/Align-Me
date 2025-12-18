@@ -82,7 +82,7 @@ class _HomePageState extends State<HomePage> {
 
               _chartCard(context),
 
-              const SizedBox(height: 250),
+              const SizedBox(height: 150),
 
               _statsRow(context, good: 5, bad: 10),
               const SizedBox(height: 22),

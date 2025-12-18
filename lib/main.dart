@@ -13,6 +13,13 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await FirebaseMessaging.instance.requestPermission();
+/*
+  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    print('Foreground message received');
+  });
+
+ */
 
   runApp(
     ChangeNotifierProvider(
@@ -67,7 +74,6 @@ class AlignMeApp extends StatelessWidget {
         useMaterial3: true,
       ),
 
-      // ✅ لا تروحي مباشرة على Splash/Login
       home: const SplashScreen(),
     );
   }

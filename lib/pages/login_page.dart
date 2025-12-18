@@ -26,6 +26,25 @@ class _LoginScreenState extends State<LoginScreen> {
     _passwordController.dispose();
     super.dispose();
   }
+  /*
+  Future<void> saveFcmToken() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    final token = await FirebaseMessaging.instance.getToken();
+    if (token == null) return;
+
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .set({
+      'fcmToken': token,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    print('FCM TOKEN SAVED');
+  }
+  */
 
   // ================= LOGIN =================
   Future<void> _handleLogin() async {
@@ -39,6 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text,
       );
 
+     // saveFcmToken();
       if (!mounted) return;
 
       // 🔹 ننتقل فورًا (login ما يتأثر)
@@ -63,6 +83,8 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+
+
   // ================= SAVE FCM TOKEN (SAFE) =================
 
   // ================= UI =================
@@ -73,10 +95,6 @@ class _LoginScreenState extends State<LoginScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: const Text(
           'Login',
           style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),

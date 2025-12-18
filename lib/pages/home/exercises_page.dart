@@ -14,14 +14,7 @@ class ExercisesPage extends StatelessWidget {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: theme.scaffoldBackgroundColor,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            size: 18,
-            color: colors.onBackground,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
+
         title: Text(
           'Exercises',
           style: theme.textTheme.titleMedium?.copyWith(

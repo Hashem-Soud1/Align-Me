@@ -15,14 +15,24 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
 
+  // ✅ Mark all notifications as read
+  Future<void> _markAllNotificationsAsRead() async {
+    final unread = await FirebaseFirestore.instance
+        .collection('Notifications')
+        .where('read', isEqualTo: false)
+        .get();
+
+    for (final doc in unread.docs) {
+      await doc.reference.update({'read': true});
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-
       body: SafeArea(
         child: IndexedStack(
           index: _selectedIndex,
@@ -35,13 +45,13 @@ class _MainShellState extends State<MainShell> {
         ),
       ),
 
-      // ===== Bottom Navigation with Firestore Stream =====
+      // ===== Bottom Navigation with unread counter =====
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
         child: StreamBuilder<QuerySnapshot>(
           stream: FirebaseFirestore.instance
-              .collection('Tof_data')
-              .where('resolved', isEqualTo: false)
+              .collection('Notifications')
+              .where('read', isEqualTo: false)
               .snapshots(),
           builder: (context, snapshot) {
             final notifCount =
@@ -112,14 +122,22 @@ class _MainShellState extends State<MainShell> {
     final colors = Theme.of(context).colorScheme;
     final selected = _selectedIndex == index;
 
-    final iconColor =
-    selected ? colors.primary : colors.onSurfaceVariant;
-    final textColor =
-    selected ? colors.primary : colors.onSurfaceVariant;
+    final iconColor = selected ? colors.primary : colors.onSurfaceVariant;
+    final textColor = selected ? colors.primary : colors.onSurfaceVariant;
 
     return InkWell(
       borderRadius: BorderRadius.circular(18),
-      onTap: () => setState(() => _selectedIndex = index),
+
+      // ✅ هنا التعديل المهم
+      onTap: () async {
+        setState(() => _selectedIndex = index);
+
+        // إذا فتح تب الإشعارات → خليهم مقروءين
+        if (index == 1) {
+          await _markAllNotificationsAsRead();
+        }
+      },
+
       child: SizedBox(
         width: 70,
         child: Column(
