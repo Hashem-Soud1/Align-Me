@@ -1,7 +1,7 @@
 import 'package:alignme/pages/home_root.dart';
 import 'package:alignme/pages/signup_page.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
@@ -26,27 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _passwordController.dispose();
     super.dispose();
   }
-  /*
-  Future<void> saveFcmToken() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
 
-    final token = await FirebaseMessaging.instance.getToken();
-    if (token == null) return;
-
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid)
-        .set({
-      'fcmToken': token,
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
-
-    print('FCM TOKEN SAVED');
-  }
-  */
-
-  // ================= LOGIN =================
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -58,16 +38,13 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text,
       );
 
-     // saveFcmToken();
-      if (!mounted) return;
+      _saveFcmToken();
 
-      // 🔹 ننتقل فورًا (login ما يتأثر)
+      if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const MainShell()),
       );
-
-
     } on FirebaseAuthException catch (e) {
       String msg = 'Login failed';
       if (e.code == 'user-not-found') msg = 'No user found for this email';
@@ -75,19 +52,28 @@ class _LoginScreenState extends State<LoginScreen> {
       if (e.code == 'invalid-email') msg = 'Invalid email';
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(msg), backgroundColor: Colors.red),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  void _saveFcmToken() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
 
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token == null) return;
 
-  // ================= SAVE FCM TOKEN (SAFE) =================
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+        'fcmToken': token,
+      }, SetOptions(merge: true));
+    } catch (e) {}
+  }
 
-  // ================= UI =================
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -175,21 +161,21 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     child: _isLoading
                         ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    )
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
                         : const Text(
-                      'Login',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
+                            'Login',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
                   ),
                 ),
 
@@ -229,7 +215,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // ================= TEXT FIELD =================
   Widget _buildTextField({
     required TextEditingController controller,
     required String label,
@@ -268,8 +253,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide:
-              const BorderSide(color: Color(0xFF5B9C9C), width: 2),
+              borderSide: const BorderSide(color: Color(0xFF5B9C9C), width: 2),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
